@@ -842,7 +842,6 @@ function TitlePickerModal({
         <div className="px-4 pt-3 pb-2 relative">
           <Search size={14} className="absolute left-7 top-1/2 -translate-y-1/2 pointer-events-none" color="var(--faint)" />
           <input
-            autoFocus
             value={q}
             onChange={e => setQ(e.target.value)}
             placeholder="Search your shelf…"
