@@ -100,13 +100,16 @@ export default function PickClient({ mode }: { mode: StorageMode }) {
     router.replace('/stats')
   }
 
-  const alreadyPicked = useMemo(() => new Set(lists[filterType].filter((x): x is number => x != null)), [lists, filterType])
+  const alreadyPicked = new Set(lists[filterType].filter((x): x is number => x != null))
 
-  const filtered = titles.filter(t => {
-    const matchesQuery = t.title.toLowerCase().includes(q.toLowerCase())
-    const matchesType = t.type === filterType
-    return matchesQuery && matchesType
-  })
+  const filtered = (() => {
+    const qLower = q.toLowerCase()
+    return titles.filter(t => {
+      const matchesQuery = t.title.toLowerCase().includes(qLower)
+      const matchesType = t.type === filterType
+      return matchesQuery && matchesType
+    })
+  })()
 
   if (loading) {
     return (
