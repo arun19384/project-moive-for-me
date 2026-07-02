@@ -776,16 +776,7 @@ export default function StatsClient({
         </>
       )}
 
-      {picking != null && (
-        <TitlePickerModal
-          slot={picking}
-          titles={titles}
-          alreadyPicked={new Set(top10.filter((x): x is number => x != null))}
-          onPick={(id) => { setSlot(picking, id); setPicking(null) }}
-          onClose={() => setPicking(null)}
-          filterType={activeTab}
-        />
-      )}
+
 
       {sharing && (
         <ShareCardModal
@@ -799,102 +790,6 @@ export default function StatsClient({
   )
 }
 
-function TitlePickerModal({
-  slot, titles, alreadyPicked, onPick, onClose, filterType,
-}: {
-  slot: number
-  titles: ShelfTitle[]
-  alreadyPicked: Set<number>
-  onPick: (id: number) => void
-  onClose: () => void
-  filterType?: 'movie' | 'series' | 'anime'
-}) {
-  const [q, setQ] = useState('')
-  const filtered = titles.filter(t => {
-    const matchesQuery = t.title.toLowerCase().includes(q.toLowerCase())
-    const matchesType = !filterType || t.type === filterType
-    return matchesQuery && matchesType
-  })
-
-  return (
-    <div className="fixed inset-0 z-50 flex flex-col items-center" style={{ background: 'var(--bg)' }}>
-      <div className="w-full max-w-lg flex flex-col h-[100dvh]" style={{ background: 'var(--bg)' }}>
-        <div className="p-4 flex items-center justify-between" style={{ borderBottom: '1px solid var(--border-dim)', paddingTop: 'max(1rem, env(safe-area-inset-top))' }}>
-          <div>
-            <p className="text-[11px] uppercase tracking-wider" style={{ color: 'var(--muted)' }}>Pick for</p>
-            <p className="text-lg font-bold dy-text">#{slot + 1} of life time</p>
-          </div>
-          <button
-            onClick={onClose}
-            aria-label="Close"
-            className="w-8 h-8 rounded-full flex items-center justify-center"
-            style={{ background: 'var(--surface-2)', color: 'var(--muted)' }}
-          >
-            <X size={16} />
-          </button>
-        </div>
-
-        <div className="px-4 pt-3 pb-2 relative">
-          <Search size={14} className="absolute left-7 top-1/2 -translate-y-1/2 pointer-events-none" color="var(--faint)" />
-          <input
-            value={q}
-            onChange={e => setQ(e.target.value)}
-            placeholder="Search your shelf…"
-            className="w-full rounded-xl pl-9 pr-3 py-2.5 text-base outline-none"
-            style={{ background: 'var(--surface-2)', border: '1px solid var(--border-dim)', color: 'var(--text)' }}
-          />
-        </div>
-
-        <div className="flex-1 overflow-y-auto px-4 pb-4">
-          {filtered.length === 0 ? (
-            <p className="text-center text-sm py-10" style={{ color: 'var(--muted)' }}>
-              No titles match
-            </p>
-          ) : (
-            <div className="grid grid-cols-3 gap-2.5">
-              {filtered.map(t => {
-                const picked = alreadyPicked.has(t.id)
-                return (
-                  <button
-                    key={t.id}
-                    type="button"
-                    onClick={() => onPick(t.id)}
-                    className="text-left rounded-xl overflow-hidden relative"
-                    style={{ background: 'var(--surface-2)', border: `1px solid ${picked ? '#C9A84C' : 'transparent'}` }}
-                  >
-                    <div className="aspect-[2/3] relative">
-                      {t.coverUrl ? (
-                        <Image src={posterSrc(t.coverUrl, 'w185')} alt={t.title} width={96} height={144} className="w-full h-full object-cover" />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center text-2xl font-bold"
-                          style={{ background: 'var(--border)', color: 'var(--faint)' }}>
-                          {t.title[0]?.toUpperCase()}
-                        </div>
-                      )}
-                      {picked && (
-                        <div className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full flex items-center justify-center"
-                          style={{ background: '#C9A84C' }}>
-                          <Check size={13} color="#0D0D0D" strokeWidth={3} />
-                        </div>
-                      )}
-                      {t.entry?.rating != null && (
-                        <div className="absolute bottom-1.5 left-1.5 rounded text-[10px] font-bold px-1.5 py-0.5"
-                          style={{ background: 'rgba(0,0,0,0.75)', color: '#C9A84C' }}>
-                          ★ {t.entry.rating}
-                        </div>
-                      )}
-                    </div>
-                    <p className="text-[11px] font-semibold dy-text px-2 py-1.5 truncate">{t.title}</p>
-                  </button>
-                )
-              })}
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
-  )
-}
 
 const BACKGROUND_THEMES = [
   { id: 'gold', name: 'Dark Gold', colors: ['#1A1410', '#0D0D0D', '#050505'], preview: 'linear-gradient(135deg, #1A1410, #0D0D0D)' },
