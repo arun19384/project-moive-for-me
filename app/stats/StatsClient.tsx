@@ -846,7 +846,7 @@ function TitlePickerModal({
             value={q}
             onChange={e => setQ(e.target.value)}
             placeholder="Search your shelf…"
-            className="w-full rounded-xl pl-9 pr-3 py-2.5 text-sm outline-none"
+            className="w-full rounded-xl pl-9 pr-3 py-2.5 text-base outline-none"
             style={{ background: 'var(--surface-2)', border: '1px solid var(--border-dim)', color: 'var(--text)' }}
           />
         </div>

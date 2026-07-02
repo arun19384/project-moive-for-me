@@ -186,7 +186,7 @@ export default function ProfileClient({ initial }: { initial: Profile }) {
             onChange={(e) => setName(e.target.value)}
             placeholder="Your name"
             maxLength={255}
-            className="w-full rounded-xl px-4 py-3 text-sm dy-text outline-none"
+            className="w-full rounded-xl px-4 py-3 text-base dy-text outline-none"
             style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}
           />
         </Field>
@@ -200,7 +200,7 @@ export default function ProfileClient({ initial }: { initial: Profile }) {
             pattern="[a-z0-9_\-]{3,30}"
             minLength={3}
             maxLength={30}
-            className="w-full rounded-xl px-4 py-3 text-sm dy-text outline-none"
+            className="w-full rounded-xl px-4 py-3 text-base dy-text outline-none"
             style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}
           />
         </Field>
@@ -211,7 +211,7 @@ export default function ProfileClient({ initial }: { initial: Profile }) {
             onChange={(e) => setBio(e.target.value)}
             placeholder="A bit about yourself..."
             rows={3}
-            className="w-full rounded-xl px-4 py-3 text-sm dy-text outline-none resize-none"
+            className="w-full rounded-xl px-4 py-3 text-base dy-text outline-none resize-none"
             style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}
           />
         </Field>

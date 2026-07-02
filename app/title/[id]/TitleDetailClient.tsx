@@ -295,7 +295,7 @@ export default function TitleDetailClient({
           type="text"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          className="w-full rounded-xl px-4 py-3 text-sm dy-text outline-none"
+          className="w-full rounded-xl px-4 py-3 text-base dy-text outline-none"
           style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}
         />
       </div>
@@ -352,7 +352,7 @@ export default function TitleDetailClient({
           type="date"
           value={watchedDate}
           onChange={(e) => setWatchedDate(e.target.value)}
-          className="w-full rounded-xl px-4 py-3 text-sm dy-text outline-none"
+          className="w-full rounded-xl px-4 py-3 text-base dy-text outline-none"
           style={{ background: 'var(--surface)', border: '1px solid var(--border)', colorScheme: 'dark' }}
         />
       </div>
@@ -381,7 +381,7 @@ export default function TitleDetailClient({
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
           rows={3}
-          className="w-full rounded-xl px-4 py-3 text-sm dy-text outline-none resize-none"
+          className="w-full rounded-xl px-4 py-3 text-base dy-text outline-none resize-none"
           style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}
         />
       </div>

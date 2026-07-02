@@ -99,20 +99,29 @@ export async function GET(req: NextRequest) {
   if (!key) return NextResponse.json({ error: 'TMDB_API_KEY not set' }, { status: 500 })
 
   const { searchParams } = new URL(req.url)
+  const id = searchParams.get('id')
   const title = searchParams.get('title')?.trim()
   const year = searchParams.get('year')
   const type = searchParams.get('type') ?? 'movie'
-  if (!title) return NextResponse.json({ error: 'title required' }, { status: 400 })
+  
+  if (!id && !title) return NextResponse.json({ error: 'id or title required' }, { status: 400 })
 
   const isMovie = type === 'movie'
-  const searchPath = isMovie ? 'search/movie' : 'search/tv'
-  const yearParam = year ? `&${isMovie ? 'year' : 'first_air_date_year'}=${year}` : ''
 
   try {
-    const search = await fetchJson(
-      `${TMDB_BASE}/${searchPath}?api_key=${key}&query=${encodeURIComponent(title)}${yearParam}&include_adult=false`
-    )
-    const first = search?.results?.[0]
+    let first: any = null
+
+    if (id) {
+      first = { id: Number(id) }
+    } else if (title) {
+      const searchPath = isMovie ? 'search/movie' : 'search/tv'
+      const yearParam = year ? `&${isMovie ? 'year' : 'first_air_date_year'}=${year}` : ''
+      const search = await fetchJson(
+        `${TMDB_BASE}/${searchPath}?api_key=${key}&query=${encodeURIComponent(title)}${yearParam}&include_adult=false`
+      )
+      first = search?.results?.[0]
+    }
+
     if (!first) return NextResponse.json(null)
 
     const detailsPath = isMovie ? `movie/${first.id}` : `tv/${first.id}`

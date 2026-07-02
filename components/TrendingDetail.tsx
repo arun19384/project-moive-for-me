@@ -52,14 +52,16 @@ export default function TrendingDetail({
   const [trailerOpen, setTrailerOpen] = useState(false)
 
   useEffect(() => {
-    const params = new URLSearchParams({ title: item.title, type: item.type })
+    const params = new URLSearchParams({ type: item.type })
+    if (item.tmdbId) params.set('id', String(item.tmdbId))
+    if (item.title) params.set('title', item.title)
     if (item.year) params.set('year', String(item.year))
     fetch(`/api/tmdb-details?${params.toString()}`)
       .then((r) => r.json())
       .then((d: TmdbDetails) => setTmdb(d))
       .catch(() => setTmdb(null))
       .finally(() => setTmdbLoading(false))
-  }, [item.title, item.type, item.year])
+  }, [item.tmdbId, item.title, item.type, item.year])
 
   return (
     <div

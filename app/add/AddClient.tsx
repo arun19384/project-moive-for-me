@@ -153,7 +153,7 @@ export default function AddClient({ mode }: { mode: StorageMode }) {
               placeholder="e.g. Spirited Away, Attack on Titan..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full rounded-xl pl-9 pr-9 py-3 text-sm dy-text outline-none"
+              className="w-full rounded-xl pl-9 pr-9 py-3 text-base dy-text outline-none"
               style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}
               autoComplete="off"
             />
@@ -218,7 +218,7 @@ export default function AddClient({ mode }: { mode: StorageMode }) {
             placeholder="Title"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            className="w-full rounded-xl px-4 py-3 text-sm dy-text outline-none"
+            className="w-full rounded-xl px-4 py-3 text-base dy-text outline-none"
             style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}
           />
         </div>
@@ -306,7 +306,7 @@ export default function AddClient({ mode }: { mode: StorageMode }) {
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
           rows={3}
-          className="w-full rounded-xl px-4 py-3 text-sm dy-text outline-none resize-none"
+          className="w-full rounded-xl px-4 py-3 text-base dy-text outline-none resize-none"
           style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}
         />
       </div>

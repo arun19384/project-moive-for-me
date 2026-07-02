@@ -215,7 +215,7 @@ export default function WatchlistClient({
             placeholder="Search to add to watchlist..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className="w-full rounded-xl pl-9 pr-9 py-3 text-sm dy-text outline-none"
+            className="w-full rounded-xl pl-9 pr-9 py-3 text-base dy-text outline-none"
             style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}
             autoComplete="off"
           />

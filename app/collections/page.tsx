@@ -653,7 +653,7 @@ function CreateShelfModal({ onClose, onCreated }: { onClose: () => void; onCreat
           onChange={e => setName(e.target.value)}
           placeholder="e.g. Rainy Sunday picks"
           maxLength={120}
-          className="w-full mt-1 mb-4 px-3 py-2.5 rounded-xl text-sm dy-text outline-none"
+          className="w-full mt-1 mb-4 px-3 py-2.5 rounded-xl text-base dy-text outline-none"
           style={{ background: 'var(--surface-2)', border: '1px solid var(--border)' }}
         />
 
