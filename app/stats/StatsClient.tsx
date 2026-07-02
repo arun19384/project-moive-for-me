@@ -817,14 +817,9 @@ function TitlePickerModal({
   })
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center" onClick={onClose}>
-      <div className="absolute inset-0" style={{ background: 'rgba(0,0,0,0.75)' }} />
-      <div
-        onClick={e => e.stopPropagation()}
-        className="relative w-full max-w-lg max-h-[85dvh] rounded-t-3xl sm:rounded-3xl flex flex-col"
-        style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}
-      >
-        <div className="p-4 flex items-center justify-between" style={{ borderBottom: '1px solid var(--border-dim)' }}>
+    <div className="fixed inset-0 z-50 flex flex-col items-center" style={{ background: 'var(--bg)' }}>
+      <div className="w-full max-w-lg flex flex-col h-[100dvh]" style={{ background: 'var(--bg)' }}>
+        <div className="p-4 flex items-center justify-between" style={{ borderBottom: '1px solid var(--border-dim)', paddingTop: 'max(1rem, env(safe-area-inset-top))' }}>
           <div>
             <p className="text-[11px] uppercase tracking-wider" style={{ color: 'var(--muted)' }}>Pick for</p>
             <p className="text-lg font-bold dy-text">#{slot + 1} of life time</p>
