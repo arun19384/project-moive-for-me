@@ -72,7 +72,7 @@ export default function StatsClient({
     series: Array(10).fill(null),
     anime: Array(10).fill(null),
   })
-  const [picking, setPicking] = useState<number | null>(null)
+
   const [editMode, setEditMode] = useState(false)
   const [sharing, setSharing] = useState(false)
 
@@ -376,7 +376,7 @@ export default function StatsClient({
           slot={0}
           title={top10[0] != null ? titleMap.get(top10[0]!) ?? null : null}
           editMode={editMode}
-          onPick={() => setPicking(0)}
+          onPick={() => router.push(`/stats/pick?slot=0&type=${activeTab}`)}
           onOpen={(id) => router.push(`/title/${id}`)}
           onRemove={() => setSlot(0, null)}
           onMoveDown={() => moveSlot(0, 1)}
@@ -390,7 +390,7 @@ export default function StatsClient({
               slot={i}
               title={top10[i] != null ? titleMap.get(top10[i]!) ?? null : null}
               editMode={editMode}
-              onPick={() => setPicking(i)}
+              onPick={() => router.push(`/stats/pick?slot=${i}&type=${activeTab}`)}
               onOpen={(id) => router.push(`/title/${id}`)}
               onRemove={() => setSlot(i, null)}
               onMoveUp={() => moveSlot(i, -1)}
@@ -410,7 +410,7 @@ export default function StatsClient({
                 <button
                   key={i}
                   type="button"
-                  onClick={() => setPicking(i)}
+                  onClick={() => router.push(`/stats/pick?slot=${i}&type=${activeTab}`)}
                   className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-left w-full"
                   style={{
                     background: 'transparent',
@@ -481,7 +481,7 @@ export default function StatsClient({
                       style={{ background: 'var(--surface-2)', color: 'var(--soft)' }} aria-label="Move down">
                       <ChevronRight size={14} style={{ transform: 'rotate(90deg)' }} />
                     </button>
-                    <button type="button" onClick={() => setPicking(i)}
+                    <button type="button" onClick={() => router.push(`/stats/pick?slot=${i}&type=${activeTab}`)}
                       className="w-7 h-7 rounded-md flex items-center justify-center"
                       style={{ background: 'var(--surface-2)', color: '#C9A84C' }} aria-label="Change">
                       <Pencil size={12} />
