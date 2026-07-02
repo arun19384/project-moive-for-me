@@ -1,33 +1,60 @@
+const fs = require('fs');
+const env = fs.readFileSync('.env.local', 'utf-8');
+const tmdbKey = env.split('\n').find(l => l.startsWith('TMDB_API_KEY=')).split('=')[1].trim();
+const dbUrl = env.split('\n').find(l => l.startsWith('DATABASE_URL=')).split('DATABASE_URL=')[1].trim().replace(/['"]/g, '').split('?')[0];
+
 const mysql = require('mysql2/promise');
 
-async function run() {
-  const conn = await mysql.createConnection('mysql://2C62Mq36g48hiX1.root:ox1SOttBy2MztF1Y@gateway01.ap-southeast-1.prod.alicloud.tidbcloud.com:4000/DB_APP?ssl={"rejectUnauthorized":true}');
+(async () => {
+  console.log('Connecting to DB...');
+  const db = await mysql.createConnection({ uri: dbUrl, ssl: { rejectUnauthorized: true } });
   
-  try {
-    console.log("Creating user_top10...");
-    await conn.execute(`
-      CREATE TABLE \`user_top10\` (
-        \`user_id\` varchar(255) NOT NULL,
-        \`list_type\` enum('movie','series','anime') NOT NULL DEFAULT 'movie',
-        \`position\` int NOT NULL,
-        \`title_id\` int NOT NULL,
-        CONSTRAINT \`user_top10_user_id_list_type_position_pk\` PRIMARY KEY(\`user_id\`,\`list_type\`,\`position\`)
-      )
-    `);
+  const [rows] = await db.query('SELECT id, title, type, release_year FROM titles');
+  console.log('Total titles:', rows.length);
+  
+  let migrated = 0;
+  for (const row of rows) {
+    if (row.type !== 'movie') continue; // only check movies
     
-    console.log("Adding FK user_id...");
-    await conn.execute("ALTER TABLE `user_top10` ADD CONSTRAINT `user_top10_user_id_users_id_fk` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE cascade ON UPDATE no action");
+    // Check TMDB
+    const res = await fetch(`https://api.themoviedb.org/3/search/multi?api_key=${tmdbKey}&query=${encodeURIComponent(row.title)}&language=en-US&page=1`);
+    const data = await res.json();
+    if (data.results && data.results.length > 0) {
+      // Find exact or closest match, preferably with matching year
+      const item = data.results.find(i => {
+        const dateStr = i.release_date || i.first_air_date;
+        const year = dateStr ? parseInt(dateStr.split('-')[0]) : null;
+        return (i.media_type === 'movie' || i.media_type === 'tv') && (!row.release_year || year === row.release_year);
+      }) || data.results.find(i => i.media_type === 'movie' || i.media_type === 'tv');
+
+      if (item) {
+        let type = 'movie';
+        if (item.media_type === 'tv') {
+          const isAnime = item.original_language === 'ja' && item.genre_ids?.includes(16);
+          type = isAnime ? 'anime' : 'series';
+        } else if (item.media_type === 'movie') {
+          const isAnime = item.original_language === 'ja' && item.genre_ids?.includes(16);
+          if (isAnime) type = 'anime';
+        }
+        
+        if (type !== row.type) {
+          console.log(`Migrating "${row.title}" from ${row.type} to ${type}`);
+          await db.query('UPDATE titles SET type = ? WHERE id = ?', [type, row.id]);
+          migrated++;
+        } else {
+          console.log(`"${row.title}" is already correct (${type})`);
+        }
+      } else {
+        console.log(`"${row.title}": No match found in TMDB`);
+      }
+    } else {
+      console.log(`"${row.title}": TMDB returned no results`);
+    }
     
-    console.log("Adding FK title_id...");
-    await conn.execute("ALTER TABLE `user_top10` ADD CONSTRAINT `user_top10_title_id_titles_id_fk` FOREIGN KEY (`title_id`) REFERENCES `titles`(`id`) ON DELETE cascade ON UPDATE no action");
-    
-    console.log("user_top10 created successfully!");
-  } catch (err) {
-    console.log("Error:", err.message);
+    // rate limit protection
+    await new Promise(r => setTimeout(r, 50));
   }
-
-  console.log("Done!");
-  conn.end();
-}
-
-run().catch(console.error);
+  
+  console.log('Migration complete. Migrated:', migrated);
+  process.exit(0);
+})();

@@ -8,7 +8,7 @@ import { Search, X } from 'lucide-react'
 import { getStorage, type StorageMode } from '@/lib/storage'
 import { posterSrc } from '@/lib/img'
 
-type SearchResult = { imdbId: string; title: string; year: number | null; poster: string | null; actors: string | null }
+type SearchResult = { imdbId: string; title: string; year: number | null; poster: string | null; actors: string | null; type?: 'movie' | 'series' | 'anime' }
 
 const PLATFORMS = ['Netflix', 'Cinema', 'Disney+', 'Prime', 'YouTube', 'Other']
 const TYPES = ['movie', 'series', 'anime'] as const
@@ -88,6 +88,7 @@ export default function AddClient({ mode }: { mode: StorageMode }) {
     setTitle(result.title)
     setCoverUrl(result.poster)
     setReleaseYear(result.year)
+    if (result.type) setType(result.type)
     setSearchQuery('')
     setSearchResults([])
     setShowResults(false)
