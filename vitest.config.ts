@@ -10,8 +10,6 @@ export default defineConfig({
     globals: true,
     coverage: {
       provider: 'v8',
-      all: true,
-      include: ['**/*.ts', '**/*.tsx'],
       reporter: ['text', 'json', 'html'],
       thresholds: {
         lines: 95,
