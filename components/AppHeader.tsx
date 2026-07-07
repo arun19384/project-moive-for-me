@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import Image from 'next/image'
 import { createElement, useEffect, useState } from 'react'
-import { Settings, Library } from 'lucide-react'
+import { Settings } from 'lucide-react'
 import { RARITY_COLOR, BADGE_STORAGE_KEY, resolveIcon, type Rarity } from '@/lib/badges'
 
 type StoredBadge = { id: string; name: string; iconName: string; rarity: Rarity }
@@ -63,14 +63,6 @@ export default function AppHeader({ right }: AppHeaderProps) {
       </div>
       <div className="flex items-center gap-2">
         {right}
-        <Link
-          href="/collections"
-          aria-label="Collections"
-          className="flex items-center justify-center w-9 h-9 rounded-full"
-          style={{ background: 'var(--surface)', border: '1px solid var(--border)', color: '#C9A84C' }}
-        >
-          <Library size={18} />
-        </Link>
         <Link
           href="/settings"
           aria-label="Settings"

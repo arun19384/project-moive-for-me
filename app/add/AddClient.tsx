@@ -211,61 +211,7 @@ export default function AddClient({ mode }: { mode: StorageMode }) {
         </div>
       )}
 
-      {!coverUrl && (
-        <div className="mb-5">
-          <div className="mb-2">{label('Or enter title manually')}</div>
-          <input
-            type="text"
-            placeholder="Title"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            className="w-full rounded-xl px-4 py-3 text-base dy-text outline-none"
-            style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}
-          />
-        </div>
-      )}
 
-      <div className="mb-5">
-        <div className="mb-2">{label('Type')}</div>
-        <div className="flex gap-2">
-          {TYPES.map((t) => (
-            <button key={t} type="button" onClick={() => setType(t)}
-              className="flex-1 py-2.5 rounded-xl text-sm font-semibold capitalize transition-colors"
-              style={{
-                background: type === t ? '#C9A84C' : 'var(--surface)',
-                color: type === t ? '#0D0D0D' : 'var(--muted)',
-                border: `1px solid ${type === t ? '#C9A84C' : 'var(--border)'}`,
-              }}>
-              {t}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="mb-5">
-        <div className="mb-2">{label('Genres', true)}</div>
-        <div className="flex flex-wrap gap-2">
-          {allGenres.map((g) => {
-            const isSelected = selectedGenres.includes(g.id)
-            return (
-              <button
-                key={g.id}
-                type="button"
-                onClick={() => setSelectedGenres(prev =>
-                  isSelected ? prev.filter(id => id !== g.id) : [...prev, g.id]
-                )}
-                className="px-3 py-1.5 rounded-full text-sm font-medium transition-colors"
-                style={{
-                  background: isSelected ? '#C9A84C' : 'var(--surface)',
-                  color: isSelected ? '#0D0D0D' : 'var(--muted)',
-                  border: `1px solid ${isSelected ? '#C9A84C' : 'var(--border-strong)'}`,
-                }}>
-                {g.name}
-              </button>
-            )
-          })}
-        </div>
-      </div>
 
       <div className="mb-5">
         <div className="mb-2">{label('Your rating', true)}</div>
