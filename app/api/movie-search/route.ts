@@ -34,7 +34,7 @@ export async function GET(req: NextRequest) {
           imdbId: item.id.toString(), // Use TMDB ID as imdbId to avoid changing frontend types
           title: item.title || item.name,
           year,
-          poster: item.poster_path,
+          poster: item.poster_path ? `https://image.tmdb.org/t/p/w500${item.poster_path}` : null,
           type,
         }
       })
