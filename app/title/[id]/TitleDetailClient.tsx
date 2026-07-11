@@ -3,13 +3,14 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Image from 'next/image'
-import { ArrowLeft, Trash2, Play, X } from 'lucide-react'
+import { ArrowLeft, Trash2, Play, X, Share2 } from 'lucide-react'
 import RatingInput from '@/components/RatingInput'
 import ShelfPicker from '@/components/ShelfPicker'
 import WhereToWatch, { type WatchProvidersData } from '@/components/WhereToWatch'
 import { getStorage, type StorageMode } from '@/lib/storage'
 import type { TitleDetail } from '@/lib/title'
 import { posterSrc } from '@/lib/img'
+import ShareTicketModal from './ShareTicketModal'
 
 type CastMember = { name: string; character: string; profile: string | null }
 type TmdbDetails = {
@@ -49,6 +50,7 @@ export default function TitleDetailClient({
   const [tmdb, setTmdb] = useState<TmdbDetails>(null)
   const [tmdbLoading, setTmdbLoading] = useState(true)
   const [trailerOpen, setTrailerOpen] = useState(false)
+  const [shareOpen, setShareOpen] = useState(false)
   const [saving, setSaving] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [error, setError] = useState('')
@@ -162,11 +164,18 @@ export default function TitleDetailClient({
           className="flex items-center gap-1 text-sm" style={{ color: 'var(--muted)' }}>
           <ArrowLeft size={18} /> Back
         </button>
-        <button type="button" onClick={handleDelete} disabled={deleting}
-          className="flex items-center gap-1 text-sm px-2 py-1 rounded-lg"
-          style={{ color: '#ff6b6b', border: '1px solid var(--border-strong)' }}>
-          <Trash2 size={14} /> Delete
-        </button>
+        <div className="flex items-center gap-2">
+          <button type="button" onClick={() => setShareOpen(true)}
+            className="flex items-center gap-1 text-sm px-2 py-1 rounded-lg"
+            style={{ color: '#C9A84C', border: '1px solid var(--border-strong)' }}>
+            <Share2 size={14} /> Share
+          </button>
+          <button type="button" onClick={handleDelete} disabled={deleting}
+            className="flex items-center gap-1 text-sm px-2 py-1 rounded-lg"
+            style={{ color: '#ff6b6b', border: '1px solid var(--border-strong)' }}>
+            <Trash2 size={14} /> Delete
+          </button>
+        </div>
       </div>
 
       <div className="flex gap-4 mb-6">
@@ -393,6 +402,14 @@ export default function TitleDetailClient({
         style={{ background: '#C9A84C', color: '#0D0D0D', opacity: saving ? 0.6 : 1 }}>
         {saving ? 'Saving...' : 'Save changes'}
       </button>
+
+      {shareOpen && (
+        <ShareTicketModal
+          title={data}
+          tmdb={tmdb}
+          onClose={() => setShareOpen(false)}
+        />
+      )}
     </div>
   )
 }
