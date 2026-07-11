@@ -49,7 +49,7 @@ export default function ShareTicketModal({
 
         // Colors
         const bg = '#0A0A0A'
-        const gold = '#C9A84C'
+        const gold = '#D4AF37' // more premium gold
         const textCol = '#EAEAEA'
         const muted = '#888888'
 
@@ -62,12 +62,18 @@ export default function ShareTicketModal({
         ctx.fillRect(15, 0, 40, 1200) // Left strip
         ctx.fillRect(745, 0, 40, 1200) // Right strip
 
-        // Holes in film strip
+        // Perforated edges (rough edge cutouts)
         ctx.fillStyle = bg
-        for (let y = -10; y < 1200; y += 40) {
-          ctx.fillRect(25, y, 20, 24)
-          ctx.fillRect(755, y, 20, 24)
+        for (let y = 10; y < 1200; y += 20) {
+          ctx.beginPath()
+          ctx.arc(15, y, 4, 0, Math.PI * 2) // smaller holes (was 6)
+          ctx.fill()
+          ctx.beginPath()
+          ctx.arc(785, y, 4, 0, Math.PI * 2) // smaller holes
+          ctx.fill()
         }
+
+
 
         // Draw Poster
         let posterImg: HTMLImageElement | null = null
@@ -83,14 +89,25 @@ export default function ShareTicketModal({
         }
 
         ctx.save()
-        // Clip area for poster
+        
+        // Rounded clip area for poster
+        const pw = 660
+        const ph = 720 // taller to fill the space left by header
+        const px = 70
+        const py = 20 // pushed back up
+        
         ctx.beginPath()
-        ctx.rect(70, 20, 660, 680)
+        ctx.moveTo(px + 24, py)
+        ctx.arcTo(px + pw, py, px + pw, py + ph, 24)
+        ctx.arcTo(px + pw, py + ph, px, py + ph, 24)
+        ctx.arcTo(px, py + ph, px, py, 24)
+        ctx.arcTo(px, py, px + pw, py, 24)
+        ctx.closePath()
         ctx.clip()
         
         if (posterImg) {
           const imgRatio = posterImg.width / posterImg.height
-          const targetRatio = 660 / 680
+          const targetRatio = pw / ph
           let sx = 0, sy = 0, sw = posterImg.width, sh = posterImg.height
           if (imgRatio > targetRatio) {
             sw = posterImg.height * targetRatio
@@ -99,22 +116,19 @@ export default function ShareTicketModal({
             sh = posterImg.width / targetRatio
             sy = (posterImg.height - sh) / 2
           }
-          ctx.drawImage(posterImg, sx, sy, sw, sh, 70, 20, 660, 680)
+          ctx.drawImage(posterImg, sx, sy, sw, sh, px, py, pw, ph)
         } else {
           ctx.fillStyle = '#141414'
-          ctx.fillRect(70, 20, 660, 680)
-          ctx.fillStyle = muted
-          ctx.font = 'bold 32px system-ui'
-          ctx.textAlign = 'center'
-          ctx.fillText(title.title, 400, 360)
+          ctx.fillRect(px, py, pw, ph)
         }
 
-        // Gradient overlay at bottom of poster
-        const grad = ctx.createLinearGradient(0, 500, 0, 700)
+        // Gradient overlay at bottom of poster (taller, darker gradient)
+        const grad = ctx.createLinearGradient(0, py + ph - 350, 0, py + ph)
         grad.addColorStop(0, 'rgba(10,10,10,0)')
-        grad.addColorStop(1, 'rgba(10,10,10,1)')
+        grad.addColorStop(0.3, 'rgba(10,10,10,0.4)')
+        grad.addColorStop(1, 'rgba(10,10,10,0.9)')
         ctx.fillStyle = grad
-        ctx.fillRect(70, 500, 660, 200)
+        ctx.fillRect(px, py + ph - 350, pw, 350)
 
         ctx.restore()
 
@@ -127,7 +141,7 @@ export default function ShareTicketModal({
         // Wrap title if too long
         const words = title.title.split(' ')
         let line = ''
-        let currentY = 660
+        let currentY = py + ph - 50 // raised slightly to make room for subtext
         const lines: string[] = []
         for (let n = 0; n < words.length; n++) {
           const testLine = line + words[n] + ' '
@@ -147,15 +161,29 @@ export default function ShareTicketModal({
           currentY -= 70
         }
 
+        // Sub Information (Genres / Runtime)
+        ctx.fillStyle = muted
+        ctx.font = '18px system-ui'
+        ctx.textBaseline = 'top'
+        let detailsStr = 'PG-13' // Default fallback
+        if (tmdb?.genres && tmdb.genres.length > 0) {
+           detailsStr += ` • ${tmdb.genres.slice(0, 2).join(', ')}`
+        }
+        if (tmdb?.runtime) {
+           const h = Math.floor(tmdb.runtime / 60)
+           const m = tmdb.runtime % 60
+           detailsStr += ` • ${h}h ${m}m`
+        }
+        ctx.fillText(detailsStr, 400, py + ph - 40)
+        
         // Director / Info (using first cast member or type)
         ctx.fillStyle = gold
-        ctx.font = '20px system-ui'
-        ctx.textBaseline = 'top'
+        ctx.font = '22px system-ui' // slightly larger
         let subText = `A ${title.type.toUpperCase()}`
         if (tmdb?.cast && tmdb.cast.length > 0) {
           subText = `STARRING ${tmdb.cast[0].name.toUpperCase()}`
         }
-        ctx.fillText(subText, 400, 675)
+        ctx.fillText(subText, 400, py + ph - 10)
 
         // Rounded Rect Helper
         const drawRoundedRect = (x: number, y: number, w: number, h: number, r: number) => {
@@ -168,40 +196,60 @@ export default function ShareTicketModal({
           ctx.closePath()
         }
 
-        // CINEMA TICKET Box
+        // CINEMA TICKET Box (Now Rating Box)
         ctx.strokeStyle = gold
         ctx.lineWidth = 2
-        drawRoundedRect(70, 720, 660, 140, 16)
+        drawRoundedRect(70, 780, 660, 100, 16) // Moved down slightly, made less tall
         ctx.stroke()
 
-        ctx.fillStyle = gold
-        ctx.font = 'bold 44px Georgia, serif'
+        // Rating
+        const rating = title.entry?.rating || 0
         ctx.textAlign = 'center'
         ctx.textBaseline = 'middle'
-        ctx.fillText('CINEMA TICKET', 400, 760)
-
-        // Stars
-        const rating = title.entry?.rating || 0
-        let starX = 330
-        ctx.font = '24px system-ui'
-        for (let i = 1; i <= 5; i++) {
-          ctx.fillStyle = i <= rating ? gold : '#333333'
-          ctx.fillText('★', starX, 810)
-          starX += 35
+        
+        if (rating > 0) {
+           const score = rating / 2
+           
+           let starX = 308 // Centered for 5 stars (46px spacing)
+           ctx.font = '40px system-ui'
+           ctx.textAlign = 'center'
+           ctx.textBaseline = 'middle'
+           
+           for (let i = 1; i <= 5; i++) {
+             // Background star
+             ctx.fillStyle = '#333333'
+             ctx.fillText('★', starX, 830)
+             
+             if (score >= i) {
+                // Full star
+                ctx.fillStyle = gold
+                ctx.fillText('★', starX, 830)
+             } else if (score >= i - 0.5) {
+                // Half star
+                ctx.save()
+                ctx.beginPath()
+                ctx.rect(starX - 22, 830 - 25, 22, 50)
+                ctx.clip()
+                ctx.fillStyle = gold
+                ctx.fillText('★', starX, 830)
+                ctx.restore()
+             }
+             starX += 46
+           }
+        } else {
+           ctx.font = 'bold 28px system-ui'
+           ctx.fillStyle = muted
+           ctx.fillText('UNRATED', 400, 830)
         }
 
-        ctx.fillStyle = gold
-        ctx.font = 'bold 16px system-ui'
-        ctx.fillText('ADMIT ONE', 400, 840)
-
         // Details Box
-        drawRoundedRect(70, 880, 660, 160, 16)
+        drawRoundedRect(70, 900, 660, 140, 16)
         ctx.stroke()
 
         // Dotted line inside details
         ctx.beginPath()
         ctx.setLineDash([8, 8])
-        ctx.moveTo(560, 890)
+        ctx.moveTo(560, 910)
         ctx.lineTo(560, 1030)
         ctx.stroke()
         ctx.setLineDash([]) // reset
@@ -214,78 +262,81 @@ export default function ShareTicketModal({
         
         // MOVIE
         ctx.fillStyle = gold
-        ctx.fillText('MOVIE', labelX, 930)
+        ctx.fillText('MOVIE', labelX, 940)
         ctx.fillStyle = textCol
         // Truncate title
         let shortTitle = title.title
         if (shortTitle.length > 20) shortTitle = shortTitle.substring(0, 18) + '...'
-        ctx.fillText(shortTitle.toUpperCase(), valX, 930)
+        ctx.fillText(shortTitle.toUpperCase(), valX, 940)
 
         // DATE
         ctx.fillStyle = gold
-        ctx.fillText('DATE', labelX, 975)
+        ctx.fillText('DATE', labelX, 980)
         ctx.fillStyle = textCol
         
         let dateStr = '-'
-        if (title.entry?.watchedDate) {
-          const d = new Date(title.entry.watchedDate)
-          const TH_MONTHS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.']
-          dateStr = `${d.getDate()} ${TH_MONTHS[d.getMonth()]} ${d.getFullYear() + 543}`
-        } else {
-          const d = new Date()
-          const TH_MONTHS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.']
-          dateStr = `${d.getDate()} ${TH_MONTHS[d.getMonth()]} ${d.getFullYear() + 543}`
-        }
-        ctx.fillText(dateStr, valX, 975)
+        const d = title.entry?.watchedDate ? new Date(title.entry.watchedDate) : new Date()
+        const EN_MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC']
+        dateStr = `${d.getDate()} ${EN_MONTHS[d.getMonth()]} ${d.getFullYear()}`
+        ctx.fillText(dateStr, valX, 980)
 
-        // TIME
+        // VENUE
         ctx.fillStyle = gold
-        ctx.fillText('TIME', labelX, 1020)
+        ctx.fillText('VENUE', labelX, 1020)
         ctx.fillStyle = textCol
-        const now = new Date()
-        const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
-        ctx.fillText(timeStr, valX, 1020)
+        const venueStr = title.entry?.platform ? title.entry.platform.toUpperCase() : 'CINEMA'
+        ctx.fillText(venueStr, valX, 1020)
 
         // Right details (SEAT)
         ctx.textAlign = 'center'
         ctx.fillStyle = gold
-        ctx.font = 'bold 20px system-ui'
-        ctx.fillText('SEAT', 645, 930)
+        ctx.font = 'bold 18px system-ui'
+        ctx.fillText('SEAT', 645, 935)
         
-        ctx.font = 'bold 54px Georgia, serif'
+        ctx.font = 'bold 64px Georgia, serif' // Increased size
         ctx.fillStyle = gold
         // Generate random seat or use stable ID based
         const row = String.fromCharCode(65 + ((title.id || 0) % 8)) // A-H
         const num = ((title.id || 0) % 20) + 1
-        ctx.fillText(`${row}${num}`, 645, 990)
+        ctx.fillText(`${row}${num}`, 645, 1000)
 
-        // Cutouts
+        // Tear Line & Notches
+        ctx.beginPath()
+        ctx.setLineDash([15, 10])
+        ctx.strokeStyle = 'rgba(201, 168, 76, 0.5)'
+        ctx.lineWidth = 2
+        ctx.moveTo(30, 1060)
+        ctx.lineTo(770, 1060)
+        ctx.stroke()
+        ctx.setLineDash([])
+
         ctx.fillStyle = bg
         ctx.beginPath()
-        ctx.arc(70, 1070, 20, 0, Math.PI * 2)
+        ctx.arc(15, 1060, 20, 0, Math.PI * 2)
         ctx.fill()
         
         ctx.beginPath()
-        ctx.arc(730, 1070, 20, 0, Math.PI * 2)
+        ctx.arc(785, 1060, 20, 0, Math.PI * 2)
         ctx.fill()
         
         // Barcode area
         ctx.fillStyle = '#EAEAEA'
-        let bx = 160
+        let bx = 120
         // random pseudo-barcode
         const bars = [4, 2, 6, 2, 2, 8, 4, 2, 2, 4, 6, 2, 4, 8, 2, 4, 6, 2, 4, 2, 8, 4, 2, 6, 2, 2, 4]
-        for (let i = 0; i < 40; i++) {
+        for (let i = 0; i < 90; i++) {
           const bw = bars[i % bars.length]
           if (i % 2 === 0) {
-            ctx.fillRect(bx, 1080, bw, 60)
+            ctx.fillRect(bx, 1080, bw, 80) // Taller barcode
           }
           bx += bw
+          if (bx > 680) break
         }
 
         ctx.fillStyle = gold
-        ctx.font = '18px monospace'
+        ctx.font = 'bold 16px monospace'
         ctx.textAlign = 'center'
-        ctx.fillText('1026525280', 400, 1170)
+        ctx.fillText('DOYOUNG.APP • 1026525280', 400, 1170)
 
         const dataUrl = canvas.toDataURL('image/png')
         setTimeout(() => {
