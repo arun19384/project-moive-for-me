@@ -22,7 +22,7 @@ export default async function StatsPage() {
     title: i.title,
     type: i.type,
     coverUrl: i.coverUrl,
-    entry: i.entry ? { rating: i.entry.rating } : null,
+    entry: i.entry ? { rating: i.entry.rating, platform: i.entry.platform } : null,
   }))
   return <StatsClient mode="signed-in" initialStats={stats} initialTitles={titles} />
 }

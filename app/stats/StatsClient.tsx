@@ -24,7 +24,7 @@ type ShelfTitle = {
   title: string
   type: 'movie' | 'series' | 'anime'
   coverUrl: string | null
-  entry: { rating: number | null } | null
+  entry: { rating: number | null; platform: string | null } | null
 }
 
 const TOP10_KEY = 'dy:top10'
@@ -893,14 +893,15 @@ function ShareCardModal({
         ctx.strokeRect(25, 25, 1150, 1750)
 
         // Draw branding
+        const headerText = activeTab === 'all' ? 'TOP 10' : activeTab.toUpperCase()
         ctx.fillStyle = '#C9A84C'
         ctx.textAlign = 'center'
         ctx.font = 'bold 72px Georgia, serif'
-        ctx.fillText('Do young', 600, 110)
+        ctx.fillText(headerText, 600, 110)
 
         ctx.fillStyle = '#888888'
         ctx.font = 'bold 20px system-ui, -apple-system, sans-serif'
-        ctx.fillText(`MY TOP 10 ${activeTab.toUpperCase()} OF LIFE TIME`, 600, 165)
+        ctx.fillText(`MY TOP 10 ${activeTab === 'all' ? 'TITLES' : activeTab.toUpperCase()} OF ALL TIME`, 600, 165)
 
         // Draw horizontal gold line
         ctx.strokeStyle = 'rgba(201, 168, 76, 0.4)'
@@ -1000,6 +1001,7 @@ function ShareCardModal({
 
           // Draw Poster or Placeholder
           const img = loadedImages[i]
+          
           if (img) {
             ctx.save()
             drawRoundedRectPath(ctx, x, y, w, h, 16)
@@ -1018,18 +1020,27 @@ function ShareCardModal({
             }
             ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h)
 
-            // Bottom gradient overlay
-            const grad = ctx.createLinearGradient(x, y + h * 0.5, x, y + h)
+            // Bottom gradient overlay - taller and darker for text readability
+            const grad = ctx.createLinearGradient(x, y + h * 0.4, x, y + h)
             grad.addColorStop(0, 'rgba(0,0,0,0)')
-            grad.addColorStop(1, 'rgba(0,0,0,0.85)')
+            grad.addColorStop(0.5, 'rgba(0,0,0,0.6)')
+            grad.addColorStop(1, 'rgba(0,0,0,0.95)')
             ctx.fillStyle = grad
-            ctx.fillRect(x, y + h * 0.5, w, h * 0.5)
+            ctx.fillRect(x, y + h * 0.4, w, h * 0.6)
+            ctx.restore()
+            
+            // Highlight border to make it stand out
+            ctx.save()
+            ctx.strokeStyle = 'rgba(201, 168, 76, 0.5)'
+            ctx.lineWidth = 2
+            drawRoundedRectPath(ctx, x, y, w, h, 16)
+            ctx.stroke()
             ctx.restore()
           } else if (t) {
             // Missing poster but has title (draw text placeholder)
             ctx.save()
-            ctx.strokeStyle = '#2A2A2A'
-            ctx.lineWidth = 1
+            ctx.strokeStyle = 'rgba(201, 168, 76, 0.5)'
+            ctx.lineWidth = 2
             drawRoundedRectPath(ctx, x, y, w, h, 16)
             ctx.stroke()
 
@@ -1037,7 +1048,7 @@ function ShareCardModal({
             ctx.textAlign = 'center'
             ctx.textBaseline = 'middle'
             ctx.font = 'bold 16px system-ui, -apple-system, sans-serif'
-            wrapText(ctx, t.title, x + w/2, y + h/2, w - 20, 22)
+            wrapText(ctx, t.title, x + w/2, y + h/2 - 20, w - 20, 22)
             ctx.restore()
           } else {
             // Empty slot
@@ -1053,6 +1064,35 @@ function ShareCardModal({
             ctx.textBaseline = 'middle'
             ctx.font = '24px system-ui, -apple-system, sans-serif'
             ctx.fillText('+', x + w/2, y + h/2)
+            ctx.restore()
+          }
+          
+          // Draw Title & Platform on the poster (if not empty)
+          if (t) {
+            ctx.save()
+            ctx.textAlign = 'center'
+            
+            // Adjust font size based on slot size
+            const isGOAT = i === 0
+            const isPodium = i === 1 || i === 2
+            
+            const titleFontSize = isGOAT ? 24 : (isPodium ? 20 : 14)
+            const platFontSize = isGOAT ? 14 : (isPodium ? 12 : 10)
+            
+            // Draw Platform / Source
+            ctx.fillStyle = '#C9A84C'
+            ctx.font = `bold ${platFontSize}px system-ui, -apple-system, sans-serif`
+            const platformText = t.entry?.platform ? t.entry.platform.toUpperCase() : 'UNKNOWN SOURCE'
+            ctx.fillText(platformText, x + w/2, y + h - 15)
+            
+            // Draw Title
+            ctx.fillStyle = '#ffffff'
+            ctx.font = `bold ${titleFontSize}px system-ui, -apple-system, sans-serif`
+            let shortTitle = t.title
+            const maxChars = isGOAT ? 35 : (isPodium ? 25 : 18)
+            if (shortTitle.length > maxChars) shortTitle = shortTitle.substring(0, maxChars - 3) + '...'
+            ctx.fillText(shortTitle, x + w/2, y + h - 15 - platFontSize - 6)
+            
             ctx.restore()
           }
 
