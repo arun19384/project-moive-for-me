@@ -393,14 +393,39 @@ export default function ShareTicketModal({
     }
   }
 
-  const downloadImage = () => {
+  const downloadImage = async () => {
     if (!imgData) return
-    const link = document.createElement('a')
-    link.href = imgData
-    link.download = `ticket-${title.title.replace(/\s+/g, '-').toLowerCase()}.png`
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
+    
+    try {
+      // Convert base64 to Blob
+      const response = await fetch(imgData)
+      const blob = await response.blob()
+      const filename = `ticket-${title.title.replace(/\s+/g, '-').toLowerCase()}.png`
+      const file = new File([blob], filename, { type: 'image/png' })
+      
+      // Use native share sheet on mobile devices if supported
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({
+          files: [file],
+          title: 'Movie Ticket',
+        })
+        return
+      }
+      
+      // Fallback for desktop
+      const link = document.createElement('a')
+      link.href = imgData
+      link.download = filename
+      document.body.appendChild(link)
+      link.click()
+      document.body.removeChild(link)
+    } catch (err) {
+      console.error('Save image failed:', err)
+      // Ignore AbortError which happens when user cancels the share sheet
+      if (err instanceof Error && err.name !== 'AbortError') {
+        alert('Could not save image. Please hold-press the image to save. / ไม่สามารถบันทึกรูปได้ กรุณากดค้างที่รูปภาพเพื่อบันทึก')
+      }
+    }
   }
 
   return (
