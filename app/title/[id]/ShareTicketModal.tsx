@@ -114,7 +114,7 @@ export default function ShareTicketModal({
             sx = (posterImg.width - sw) / 2
           } else {
             sh = posterImg.width / targetRatio
-            sy = (posterImg.height - sh) / 2
+            sy = 0 // Crop from the bottom, preserve the top
           }
           ctx.drawImage(posterImg, sx, sy, sw, sh, px, py, pw, ph)
         } else {
@@ -295,7 +295,7 @@ export default function ShareTicketModal({
           ctx.fillText('NOTE', 645, 930)
 
           ctx.fillStyle = textCol
-          ctx.font = 'italic 12px system-ui'
+          ctx.font = 'italic 18px system-ui'
           ctx.textBaseline = 'top'
           
           let words: string[] = []
@@ -307,14 +307,14 @@ export default function ShareTicketModal({
           }
 
           let line = ''
-          let currentY = 955
-          const maxW = 150
+          let currentY = 960
+          const maxW = 160
           for (let n = 0; n < words.length; n++) {
             const word = words[n]
             if (word === '\n') {
               ctx.fillText(line, 645, currentY)
               line = ''
-              currentY += 16
+              currentY += 24
               continue
             }
             const testLine = line + word
@@ -322,7 +322,7 @@ export default function ShareTicketModal({
             if (metrics.width > maxW && line.trim().length > 0) {
               ctx.fillText(line, 645, currentY)
               line = word.startsWith(' ') ? word.substring(1) : word
-              currentY += 16
+              currentY += 24
             } else {
               line = testLine
             }
