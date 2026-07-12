@@ -56,6 +56,18 @@ export default function ShareTicketModal({
         // Clear canvas for transparent background
         ctx.clearRect(0, 0, 800, 1200)
 
+        // Set rounded clipping path for the ticket bounds
+        ctx.save()
+        const tx = 15, ty = 0, tw = 770, th = 1200, r = 24
+        ctx.beginPath()
+        ctx.moveTo(tx + r, ty)
+        ctx.arcTo(tx + tw, ty, tx + tw, ty + th, r)
+        ctx.arcTo(tx + tw, ty + th, tx, ty + th, r)
+        ctx.arcTo(tx, ty + th, tx, ty, r)
+        ctx.arcTo(tx, ty, tx + tw, ty, r)
+        ctx.closePath()
+        ctx.clip()
+
         // Ticket background (black) - only inside the ticket area
         ctx.fillStyle = bg
         ctx.fillRect(15, 0, 770, 1200)
@@ -64,6 +76,8 @@ export default function ShareTicketModal({
         ctx.fillStyle = gold
         ctx.fillRect(15, 0, 40, 1200) // Left strip
         ctx.fillRect(745, 0, 40, 1200) // Right strip
+
+        ctx.restore() // restore so destination-out still cuts the holes
 
         // Perforated edges (rough edge cutouts) - use destination-out to cut holes
         ctx.globalCompositeOperation = 'destination-out'
@@ -379,6 +393,16 @@ export default function ShareTicketModal({
     }
   }
 
+  const downloadImage = () => {
+    if (!imgData) return
+    const link = document.createElement('a')
+    link.href = imgData
+    link.download = `ticket-${title.title.replace(/\s+/g, '-').toLowerCase()}.png`
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+  }
+
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center" onClick={onClose}>
       <div className="absolute inset-0" style={{ background: 'rgba(0,0,0,0.75)' }} />
@@ -428,13 +452,24 @@ export default function ShareTicketModal({
               กดค้างที่รูปภาพเพื่อบันทึก หรือใช้ปุ่มด้านล่าง
             </p>
 
-            <button
-              onClick={copyToClipboard}
-              className="w-full py-3.5 rounded-xl font-bold flex items-center justify-center gap-2 mt-2"
-              style={{ background: '#C9A84C', color: '#0D0D0D' }}
-            >
-              คัดลอกรูปภาพ / Copy Image
-            </button>
+            <div className="grid grid-cols-2 gap-3 w-full mt-2">
+              <button
+                onClick={downloadImage}
+                className="w-full py-3.5 rounded-xl font-bold flex flex-col items-center justify-center gap-0"
+                style={{ background: '#2C2C2C', color: '#EAEAEA', border: '1px solid #444' }}
+              >
+                <span className="text-sm">บันทึกรูป</span>
+                <span className="text-xs font-normal opacity-80">Save Image</span>
+              </button>
+              <button
+                onClick={copyToClipboard}
+                className="w-full py-3.5 rounded-xl font-bold flex flex-col items-center justify-center gap-0"
+                style={{ background: '#C9A84C', color: '#0D0D0D' }}
+              >
+                <span className="text-sm">คัดลอกรูป</span>
+                <span className="text-xs font-normal opacity-80">Copy Image</span>
+              </button>
+            </div>
           </div>
         )}
       </div>
