@@ -287,18 +287,67 @@ export default function ShareTicketModal({
         const venueStr = title.entry?.platform ? title.entry.platform.toUpperCase() : 'CINEMA'
         ctx.fillText(venueStr, valX, 1020)
 
-        // Right details (SEAT)
-        ctx.textAlign = 'center'
-        ctx.fillStyle = gold
-        ctx.font = 'bold 18px system-ui'
-        ctx.fillText('SEAT', 645, 935)
-        
-        ctx.font = 'bold 64px Georgia, serif' // Increased size
-        ctx.fillStyle = gold
-        // Generate random seat or use stable ID based
-        const row = String.fromCharCode(65 + ((title.id || 0) % 8)) // A-H
-        const num = ((title.id || 0) % 20) + 1
-        ctx.fillText(`${row}${num}`, 645, 1000)
+        // Right details (SEAT or NOTE)
+        if (title.entry?.notes) {
+          ctx.textAlign = 'center'
+          ctx.fillStyle = gold
+          ctx.font = 'bold 18px system-ui'
+          ctx.fillText('NOTE', 645, 930)
+
+          ctx.fillStyle = textCol
+          ctx.font = 'italic 12px system-ui'
+          ctx.textBaseline = 'top'
+          
+          let words: string[] = []
+          try {
+            const segmenter = new Intl.Segmenter(['th', 'en'], { granularity: 'word' })
+            words = Array.from(segmenter.segment(title.entry.notes)).map(s => s.segment)
+          } catch (e) {
+            words = title.entry.notes.split(' ') // fallback
+          }
+
+          let line = ''
+          let currentY = 955
+          const maxW = 150
+          for (let n = 0; n < words.length; n++) {
+            const word = words[n]
+            if (word === '\n') {
+              ctx.fillText(line, 645, currentY)
+              line = ''
+              currentY += 16
+              continue
+            }
+            const testLine = line + word
+            const metrics = ctx.measureText(testLine)
+            if (metrics.width > maxW && line.trim().length > 0) {
+              ctx.fillText(line, 645, currentY)
+              line = word.startsWith(' ') ? word.substring(1) : word
+              currentY += 16
+            } else {
+              line = testLine
+            }
+            if (currentY > 1015) {
+               line = line.substring(0, line.length - 1) + '..'
+               break
+            }
+          }
+          if (currentY <= 1015 && line.trim()) {
+            ctx.fillText(line, 645, currentY)
+          }
+          ctx.textBaseline = 'middle' // reset
+        } else {
+          ctx.textAlign = 'center'
+          ctx.fillStyle = gold
+          ctx.font = 'bold 18px system-ui'
+          ctx.fillText('SEAT', 645, 935)
+          
+          ctx.font = 'bold 64px Georgia, serif' // Increased size
+          ctx.fillStyle = gold
+          // Generate random seat or use stable ID based
+          const row = String.fromCharCode(65 + ((title.id || 0) % 8)) // A-H
+          const num = ((title.id || 0) % 20) + 1
+          ctx.fillText(`${row}${num}`, 645, 1000)
+        }
 
         // Tear Line & Notches
         ctx.beginPath()
