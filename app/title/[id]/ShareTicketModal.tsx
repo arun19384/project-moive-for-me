@@ -412,7 +412,7 @@ export default function ShareTicketModal({
         )}
 
         {imgData && !loading && !error && (
-          <div className="flex-1 overflow-y-auto px-4 pb-4 flex flex-col items-center gap-4 mt-4">
+          <div className="flex-1 overflow-y-auto px-4 pb-32 sm:pb-8 flex flex-col items-center gap-4 mt-4">
             <div className="w-full max-w-[280px] aspect-[2/3] rounded-2xl overflow-hidden shadow-2xl border border-[rgba(201,168,76,0.3)]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={imgData} alt="Shareable Ticket Preview" className="w-full h-full object-contain" />

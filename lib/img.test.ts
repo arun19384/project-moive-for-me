@@ -18,6 +18,12 @@ describe('posterSrc', () => {
     const amazonUrl = 'https://m.media-amazon.com/images/M/MV5BMjA..._V1_SX1000_.jpg'
     expect(posterSrc(amazonUrl, 'w185')).toBe('https://m.media-amazon.com/images/M/MV5BMjA..._V1_SX185_.jpg')
     
+    // Test amazon url with specific amazonWidth
+    expect(posterSrc(amazonUrl, 'w185', 500)).toBe('https://m.media-amazon.com/images/M/MV5BMjA..._V1_SX500_.jpg')
+    
+    // Test amazon url with 'original' tmdbSize (should fallback to 342)
+    expect(posterSrc(amazonUrl, 'original')).toBe('https://m.media-amazon.com/images/M/MV5BMjA..._V1_SX342_.jpg')
+    
     // Test amazon url without token
     const amazonUrlNoToken = 'https://m.media-amazon.com/images/M/MV5BMjA...jpg'
     expect(posterSrc(amazonUrlNoToken, 'w342')).toBe('https://m.media-amazon.com/images/M/MV5BMjA..._V1_SX342_.jpg')
