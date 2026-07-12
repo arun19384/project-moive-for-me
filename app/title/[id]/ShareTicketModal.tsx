@@ -295,8 +295,8 @@ export default function ShareTicketModal({
           ctx.fillText('NOTE', 645, 930)
 
           ctx.fillStyle = textCol
-          ctx.font = 'italic 18px system-ui'
-          ctx.textBaseline = 'top'
+          ctx.font = 'italic 16px system-ui'
+          ctx.textBaseline = 'middle'
           
           let words: string[] = []
           try {
@@ -306,35 +306,54 @@ export default function ShareTicketModal({
             words = title.entry.notes.split(' ') // fallback
           }
 
+          const maxW = 140
+          const lines: string[] = []
           let line = ''
-          let currentY = 960
-          const maxW = 160
-          for (let n = 0; n < words.length; n++) {
-            const word = words[n]
+          
+          for (const word of words) {
             if (word === '\n') {
-              ctx.fillText(line, 645, currentY)
+              lines.push(line.trim())
               line = ''
-              currentY += 24
               continue
             }
+            
+            // Handle extremely long words that exceed width on their own
+            if (ctx.measureText(word.trim()).width > maxW) {
+              for (const char of word) {
+                if (ctx.measureText(line + char).width > maxW && line.trim().length > 0) {
+                  lines.push(line.trim())
+                  line = char
+                } else {
+                  line += char
+                }
+              }
+              continue
+            }
+            
             const testLine = line + word
-            const metrics = ctx.measureText(testLine)
-            if (metrics.width > maxW && line.trim().length > 0) {
-              ctx.fillText(line, 645, currentY)
-              line = word.startsWith(' ') ? word.substring(1) : word
-              currentY += 24
+            if (ctx.measureText(testLine).width > maxW && line.trim().length > 0) {
+              lines.push(line.trim())
+              line = word.trimStart()
             } else {
               line = testLine
             }
-            if (currentY > 1015) {
-               line = line.substring(0, line.length - 1) + '..'
-               break
-            }
           }
-          if (currentY <= 1015 && line.trim()) {
-            ctx.fillText(line, 645, currentY)
+          if (line.trim()) lines.push(line.trim())
+          
+          // Truncate to max 3 lines to fit the box
+          if (lines.length > 3) {
+            lines.length = 3
+            lines[2] = lines[2].substring(0, lines[2].length - 2) + '..'
           }
-          ctx.textBaseline = 'middle' // reset
+          
+          // Center vertically between NOTE label (930) and box bottom (1030)
+          const lineHeight = 22
+          const totalHeight = lines.length * lineHeight
+          const startY = 945 + (85 - totalHeight) / 2 + (lineHeight / 2)
+          
+          for (let i = 0; i < lines.length; i++) {
+            ctx.fillText(lines[i], 645, startY + i * lineHeight)
+          }
         } else {
           ctx.textAlign = 'center'
           ctx.fillStyle = gold
