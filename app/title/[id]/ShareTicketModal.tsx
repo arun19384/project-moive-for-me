@@ -53,17 +53,21 @@ export default function ShareTicketModal({
         const textCol = '#EAEAEA'
         const muted = '#888888'
 
-        // Background
+        // Clear canvas for transparent background
+        ctx.clearRect(0, 0, 800, 1200)
+
+        // Ticket background (black) - only inside the ticket area
         ctx.fillStyle = bg
-        ctx.fillRect(0, 0, 800, 1200)
+        ctx.fillRect(15, 0, 770, 1200)
 
         // Film strip border
         ctx.fillStyle = gold
         ctx.fillRect(15, 0, 40, 1200) // Left strip
         ctx.fillRect(745, 0, 40, 1200) // Right strip
 
-        // Perforated edges (rough edge cutouts)
-        ctx.fillStyle = bg
+        // Perforated edges (rough edge cutouts) - use destination-out to cut holes
+        ctx.globalCompositeOperation = 'destination-out'
+        ctx.fillStyle = '#000'
         for (let y = 10; y < 1200; y += 20) {
           ctx.beginPath()
           ctx.arc(15, y, 4, 0, Math.PI * 2) // smaller holes (was 6)
@@ -72,6 +76,7 @@ export default function ShareTicketModal({
           ctx.arc(785, y, 4, 0, Math.PI * 2) // smaller holes
           ctx.fill()
         }
+        ctx.globalCompositeOperation = 'source-over'
 
 
 
@@ -287,86 +292,18 @@ export default function ShareTicketModal({
         const venueStr = title.entry?.platform ? title.entry.platform.toUpperCase() : 'CINEMA'
         ctx.fillText(venueStr, valX, 1020)
 
-        // Right details (SEAT or NOTE)
-        if (title.entry?.notes) {
-          ctx.textAlign = 'center'
-          ctx.fillStyle = gold
-          ctx.font = 'bold 18px system-ui'
-          ctx.fillText('NOTE', 645, 930)
-
-          ctx.fillStyle = textCol
-          ctx.font = 'italic 16px system-ui'
-          ctx.textBaseline = 'middle'
-          
-          let words: string[] = []
-          try {
-            const segmenter = new Intl.Segmenter(['th', 'en'], { granularity: 'word' })
-            words = Array.from(segmenter.segment(title.entry.notes)).map(s => s.segment)
-          } catch (e) {
-            words = title.entry.notes.split(' ') // fallback
-          }
-
-          const maxW = 140
-          const lines: string[] = []
-          let line = ''
-          
-          for (const word of words) {
-            if (word === '\n') {
-              lines.push(line.trim())
-              line = ''
-              continue
-            }
-            
-            // Handle extremely long words that exceed width on their own
-            if (ctx.measureText(word.trim()).width > maxW) {
-              for (const char of word) {
-                if (ctx.measureText(line + char).width > maxW && line.trim().length > 0) {
-                  lines.push(line.trim())
-                  line = char
-                } else {
-                  line += char
-                }
-              }
-              continue
-            }
-            
-            const testLine = line + word
-            if (ctx.measureText(testLine).width > maxW && line.trim().length > 0) {
-              lines.push(line.trim())
-              line = word.trimStart()
-            } else {
-              line = testLine
-            }
-          }
-          if (line.trim()) lines.push(line.trim())
-          
-          // Truncate to max 3 lines to fit the box
-          if (lines.length > 3) {
-            lines.length = 3
-            lines[2] = lines[2].substring(0, lines[2].length - 2) + '..'
-          }
-          
-          // Center vertically between NOTE label (930) and box bottom (1030)
-          const lineHeight = 22
-          const totalHeight = lines.length * lineHeight
-          const startY = 945 + (85 - totalHeight) / 2 + (lineHeight / 2)
-          
-          for (let i = 0; i < lines.length; i++) {
-            ctx.fillText(lines[i], 645, startY + i * lineHeight)
-          }
-        } else {
-          ctx.textAlign = 'center'
-          ctx.fillStyle = gold
-          ctx.font = 'bold 18px system-ui'
-          ctx.fillText('SEAT', 645, 935)
-          
-          ctx.font = 'bold 64px Georgia, serif' // Increased size
-          ctx.fillStyle = gold
-          // Generate random seat or use stable ID based
-          const row = String.fromCharCode(65 + ((title.id || 0) % 8)) // A-H
-          const num = ((title.id || 0) % 20) + 1
-          ctx.fillText(`${row}${num}`, 645, 1000)
-        }
+        // Right details (SEAT)
+        ctx.textAlign = 'center'
+        ctx.fillStyle = gold
+        ctx.font = 'bold 18px system-ui'
+        ctx.fillText('SEAT', 645, 935)
+        
+        ctx.font = 'bold 64px Georgia, serif' // Increased size
+        ctx.fillStyle = gold
+        // Generate random seat or use stable ID based
+        const row = String.fromCharCode(65 + ((title.id || 0) % 8)) // A-H
+        const num = ((title.id || 0) % 20) + 1
+        ctx.fillText(`${row}${num}`, 645, 1000)
 
         // Tear Line & Notches
         ctx.beginPath()
@@ -378,7 +315,8 @@ export default function ShareTicketModal({
         ctx.stroke()
         ctx.setLineDash([])
 
-        ctx.fillStyle = bg
+        ctx.globalCompositeOperation = 'destination-out'
+        ctx.fillStyle = '#000'
         ctx.beginPath()
         ctx.arc(15, 1060, 20, 0, Math.PI * 2)
         ctx.fill()
@@ -386,6 +324,7 @@ export default function ShareTicketModal({
         ctx.beginPath()
         ctx.arc(785, 1060, 20, 0, Math.PI * 2)
         ctx.fill()
+        ctx.globalCompositeOperation = 'source-over'
         
         // Barcode area
         ctx.fillStyle = '#EAEAEA'
