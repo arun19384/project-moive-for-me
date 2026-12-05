@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import Image from 'next/image'
 import { createElement, useEffect, useState } from 'react'
-import { User, Sun, Moon, Download, Trash2, Info, ChevronRight, Award, Check, LogIn, LogOut } from 'lucide-react'
+import { User, Sun, Moon, Download, Upload, Trash2, Info, ChevronRight, Award, Check, LogIn, LogOut } from 'lucide-react'
 import { RARITY_COLOR, BADGE_STORAGE_KEY, resolveIcon, RARITY_ORDER, type Rarity } from '@/lib/badges'
 import { signOutAction } from './actions'
 import pkg from '@/package.json'
@@ -253,6 +253,11 @@ export default function SettingsPage() {
 
       {/* Data */}
       <Section title="ข้อมูล" icon={Download}>
+        <Link href="/settings/import-netflix" className="mb-2 flex min-h-11 items-center gap-3 rounded-2xl bg-[var(--surface-2)] p-4">
+          <Upload size={18} aria-hidden="true" className="text-[var(--gold)]" />
+          <span className="flex-1 text-sm">นำเข้าประวัติ Netflix</span>
+          <ChevronRight size={16} aria-hidden="true" className="text-[var(--faint)]" />
+        </Link>
         <Row onClick={handleExport}>
           <Download size={18} style={{ color: '#C9A84C' }} />
           <span className="flex-1 text-sm" style={{ color: 'var(--text)' }}>ส่งออกข้อมูล (JSON)</span>

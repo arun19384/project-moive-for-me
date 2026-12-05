@@ -5,6 +5,7 @@ import { desc, eq, inArray } from 'drizzle-orm'
 export type ShelfItem = {
   id: number
   title: string
+  originalTitle?: string | null
   type: 'movie' | 'series' | 'anime'
   coverUrl: string | null
   createdAt: string | null
@@ -64,6 +65,7 @@ export async function getShelfItems(userId: string): Promise<ShelfItem[]> {
       return {
         id: t.id,
         title: t.title,
+        originalTitle: t.originalTitle,
         type: t.type,
         coverUrl: t.coverUrl,
         createdAt: t.createdAt,

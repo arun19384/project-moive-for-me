@@ -1,5 +1,6 @@
 import type { Storage, AddInput, TitlePatch, WatchlistAddInput, ShelfItem, TitleDetail, WatchlistItem, StatsData } from './types'
 import { computeStats } from '@/lib/stats'
+import { planNetflixImport, type NetflixImportItem } from '@/lib/netflix-import'
 
 const KEY = {
   titles: 'dy:guest:titles',
@@ -81,6 +82,7 @@ export const guestStorage: Storage = {
         return {
           id: t.id,
           title: t.title,
+          originalTitle: t.originalTitle,
           type: t.type,
           coverUrl: t.coverUrl,
           createdAt: t.createdAt,
@@ -239,6 +241,39 @@ export const guestStorage: Storage = {
     const entries = read<GuestEntry>(KEY.entries)
     return computeStats(entries, titles)
   },
+}
+
+export function importGuestNetflixHistory(incoming: NetflixImportItem[]) {
+  const titles = read<GuestTitle>(KEY.titles)
+  const entries = read<GuestEntry>(KEY.entries)
+  const watchedIds = new Set(entries.map(entry => entry.titleId))
+  const { items, inShelf, inFile } = planNetflixImport(incoming, titles.filter(title => watchedIds.has(title.id)))
+  if (items.length === 0) return { added: 0, skipped: inShelf + inFile }
+
+  const previousTitles = localStorage.getItem(KEY.titles)
+  const now = new Date().toISOString()
+  let titleId = nextId(titles)
+  let entryId = nextId(entries)
+  for (const item of items) {
+    titles.push({
+      id: titleId, title: item.title, type: item.type, createdAt: now, coverUrl: null,
+      releaseYear: null, totalEpisodes: null, description: null, originalTitle: null,
+    })
+    entries.push({
+      id: entryId--, titleId: titleId--, watchedDate: item.watchedDate, platform: 'Netflix',
+      rating: null, notes: null, rewatch: false, createdAt: now,
+    })
+  }
+
+  write(KEY.titles, titles)
+  try {
+    write(KEY.entries, entries)
+  } catch (error) {
+    if (previousTitles === null) localStorage.removeItem(KEY.titles)
+    else localStorage.setItem(KEY.titles, previousTitles)
+    throw error
+  }
+  return { added: items.length, skipped: inShelf + inFile }
 }
 
 export const GUEST_KEYS = KEY
