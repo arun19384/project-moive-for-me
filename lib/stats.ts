@@ -1,7 +1,3 @@
-import { db } from './db'
-import { titles, watchEntries } from './schema'
-import { eq, inArray } from 'drizzle-orm'
-
 export type StatsTopItem = { id: number; title: string; type: string; coverUrl: string | null; rating: number }
 export type StatsRecentItem = { id: number; title: string; type: string; coverUrl: string | null; rating: number | null; watchedDate: string | null }
 
@@ -188,18 +184,4 @@ export function computeStats(allEntries: EntryLike[], allTitles: TitleLike[]): S
     monthlyTrend,
     milestone,
   }
-}
-
-export async function getStats(userId: string): Promise<StatsData> {
-  const allEntries = await db
-    .select()
-    .from(watchEntries)
-    .where(eq(watchEntries.userId, userId))
-
-  const titleIds = [...new Set(allEntries.map((e) => e.titleId))]
-  const allTitles = titleIds.length > 0
-    ? await db.select().from(titles).where(inArray(titles.id, titleIds))
-    : []
-
-  return computeStats(allEntries, allTitles)
 }

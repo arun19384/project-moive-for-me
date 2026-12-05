@@ -64,18 +64,3 @@ body {
 ::-webkit-scrollbar { width: 4px; }
 ::-webkit-scrollbar-track { background: var(--bg); }
 ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
-
-/* App launch splash animation */
-@keyframes dy-splash-pop {
-  0%   { opacity: 0; transform: scale(0.4); }
-  55%  { opacity: 1; transform: scale(1.14); }
-  75%  { transform: scale(0.96); }
-  100% { opacity: 1; transform: scale(1); }
-}
-@keyframes dy-splash-rise {
-  0%   { opacity: 0; transform: translateY(10px); }
-  100% { opacity: 1; transform: translateY(0); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .dy-splash-logo, .dy-splash-text { animation: none !important; }
-}

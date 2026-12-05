@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import './globals.css'
 import BottomNav from '@/components/BottomNav'
-import SplashScreen from '@/components/SplashScreen'
 
 export const metadata: Metadata = {
   title: 'Do Young — ดูยัง?',
@@ -31,7 +30,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body suppressHydrationWarning>
-        <SplashScreen />
         <main className="max-w-lg mx-auto min-h-dvh pb-[calc(5rem+env(safe-area-inset-bottom))] px-4">
           {children}
         </main>

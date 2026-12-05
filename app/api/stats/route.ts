@@ -1,4 +1,4 @@
-import { getStats } from '@/lib/stats'
+import { getStats } from '@/lib/stats.server'
 import { requireUserId, isUnauthorized } from '@/lib/auth-helpers'
 import { NextResponse } from 'next/server'
 

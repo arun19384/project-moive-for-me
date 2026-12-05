@@ -6,16 +6,8 @@ import Image from 'next/image'
 import { Search, ChevronLeft } from 'lucide-react'
 import { getStorage, type StorageMode } from '@/lib/storage'
 import { posterSrc } from '@/lib/img'
-
-type ShelfTitle = {
-  id: number
-  title: string
-  type: 'movie' | 'series' | 'anime'
-  coverUrl: string | null
-  entry: { rating: number | null } | null
-}
-
-const TOP10_KEY = 'dy:top10'
+import { emptyTop10, isTop10Type, loadTop10, saveTop10 } from '@/lib/top10'
+import type { ShelfItem } from '@/lib/shelf'
 
 export default function PickClient({ mode }: { mode: StorageMode }) {
   const router = useRouter()
@@ -24,60 +16,32 @@ export default function PickClient({ mode }: { mode: StorageMode }) {
   
   const slotStr = searchParams.get('slot')
   const typeParam = searchParams.get('type')
-  const slot = slotStr ? parseInt(slotStr, 10) : 0
-  const filterType = (typeParam === 'movie' || typeParam === 'series' || typeParam === 'anime') ? typeParam : 'movie'
+  const slot = slotStr && /^[0-9]$/.test(slotStr) ? Number(slotStr) : 0
+  const filterType = isTop10Type(typeParam) ? typeParam : 'movie'
 
   const [loading, setLoading] = useState(true)
-  const [titles, setTitles] = useState<ShelfTitle[]>([])
-  const [lists, setLists] = useState<Record<'movie' | 'series' | 'anime', (number | null)[]>>({
-    movie: Array(10).fill(null),
-    series: Array(10).fill(null),
-    anime: Array(10).fill(null),
-  })
+  const [titles, setTitles] = useState<ShelfItem[]>([])
+  const [lists, setLists] = useState(emptyTop10)
   const [q, setQ] = useState('')
   const [saving, setSaving] = useState(false)
+  const [showAll, setShowAll] = useState(false)
+  const [loadError, setLoadError] = useState(false)
+  const [saveError, setSaveError] = useState(false)
 
   useEffect(() => {
-    Promise.all([
-      storage.getShelf(),
-      mode === 'signed-in' 
-        ? fetch('/api/top10', { cache: 'no-store' }).then(r => r.json())
-        : Promise.resolve(null)
-    ]).then(([items, top10Data]) => {
-      setTitles(items.map((i) => ({
-        id: i.id,
-        title: i.title,
-        type: i.type,
-        coverUrl: i.coverUrl,
-        entry: i.entry ? { rating: i.entry.rating } : null,
-      })))
-
-      if (mode === 'signed-in' && top10Data && !top10Data.error) {
-        setLists(top10Data)
-      } else if (mode === 'guest') {
-        try {
-          const loadList = (key: string) => {
-            const raw = localStorage.getItem(key)
-            if (raw) {
-              const parsed = JSON.parse(raw)
-              if (Array.isArray(parsed) && parsed.length === 10) return parsed
-            }
-            return Array(10).fill(null)
-          }
-          setLists({
-            movie: loadList(`${TOP10_KEY}:movie`),
-            series: loadList(`${TOP10_KEY}:series`),
-            anime: loadList(`${TOP10_KEY}:anime`),
-          })
-        } catch {}
-      }
-      setLoading(false)
-    })
+    Promise.all([storage.getShelf(), loadTop10(mode)])
+      .then(([items, savedLists]) => {
+        setTitles(items)
+        setLists(savedLists)
+      })
+      .catch(() => setLoadError(true))
+      .finally(() => setLoading(false))
   }, [mode, storage])
 
   async function handlePick(id: number) {
     if (saving) return
     setSaving(true)
+    setSaveError(false)
 
     const nextList = [...lists[filterType]]
     // Remove if it's already in another slot
@@ -86,59 +50,56 @@ export default function PickClient({ mode }: { mode: StorageMode }) {
     }
     nextList[slot] = id
 
-    if (mode === 'signed-in') {
-      await fetch('/api/top10', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ listType: filterType, list: nextList }),
-      }).catch(() => {})
-    } else {
-      const key = `${TOP10_KEY}:${filterType}`
-      try { localStorage.setItem(key, JSON.stringify(nextList)) } catch {}
+    try {
+      await saveTop10(mode, filterType, nextList)
+      router.replace(`/stats?type=${filterType}`)
+    } catch {
+      setSaveError(true)
+      setSaving(false)
     }
-
-    router.replace('/stats')
   }
 
   const alreadyPicked = new Set(lists[filterType].filter((x): x is number => x != null))
 
   const filtered = (() => {
-    const qLower = q.toLowerCase()
+    const qLower = q.trim().toLowerCase()
     return titles.filter(t => {
       const matchesQuery = t.title.toLowerCase().includes(qLower)
-      const matchesType = t.type === filterType
+      const matchesType = showAll || qLower.length > 0 || t.type === filterType
       return matchesQuery && matchesType
     })
   })()
 
-  if (loading) {
+  if (loading || loadError) {
     return (
       <div className="flex flex-col h-[100dvh]" style={{ background: 'var(--bg)' }}>
         <div className="p-4 flex items-center gap-3" style={{ borderBottom: '1px solid var(--border-dim)', paddingTop: 'max(1rem, env(safe-area-inset-top))' }}>
-          <button onClick={() => router.back()} className="w-8 h-8 flex items-center justify-center rounded-full bg-[var(--surface-2)]">
+          <button onClick={() => router.back()} aria-label="Back" className="w-11 h-11 flex items-center justify-center rounded-full bg-[var(--surface-2)]">
             <ChevronLeft size={18} />
           </button>
-          <p className="text-sm" style={{ color: 'var(--muted)' }}>Loading shelf...</p>
+          <p role={loadError ? 'alert' : 'status'} className="text-sm" style={{ color: 'var(--muted)' }}>
+            {loadError ? 'Could not load your shelf or Top 10. Go back and try again.' : 'Loading shelf…'}
+          </p>
         </div>
       </div>
     )
   }
 
   return (
-    <div className="flex flex-col h-[100dvh]" style={{ background: 'var(--bg)' }}>
+    <div className="flex flex-col h-[calc(100dvh-4rem-env(safe-area-inset-bottom))]" style={{ background: 'var(--bg)' }}>
       <div className="p-4 flex items-center justify-between" style={{ borderBottom: '1px solid var(--border-dim)', paddingTop: 'max(1rem, env(safe-area-inset-top))' }}>
         <div className="flex items-center gap-3">
           <button
             onClick={() => router.back()}
             aria-label="Back"
-            className="w-8 h-8 rounded-full flex items-center justify-center"
+            className="w-11 h-11 rounded-full flex items-center justify-center"
             style={{ background: 'var(--surface-2)', color: 'var(--text)' }}
           >
             <ChevronLeft size={18} />
           </button>
           <div>
             <p className="text-[11px] uppercase tracking-wider" style={{ color: 'var(--muted)' }}>Pick for</p>
-            <p className="text-lg font-bold dy-text">#{slot + 1} of life time</p>
+            <p className="text-lg font-bold dy-text">#{slot + 1} · <span className="capitalize">{filterType}</span></p>
           </div>
         </div>
       </div>
@@ -146,6 +107,7 @@ export default function PickClient({ mode }: { mode: StorageMode }) {
       <div className="px-4 pt-4 pb-2 relative">
         <Search size={14} className="absolute left-7 top-1/2 -translate-y-1/2 mt-1 pointer-events-none" color="var(--faint)" />
         <input
+          aria-label="Search your shelf"
           value={q}
           onChange={e => setQ(e.target.value)}
           placeholder="Search your shelf…"
@@ -154,10 +116,16 @@ export default function PickClient({ mode }: { mode: StorageMode }) {
         />
       </div>
 
+      <button type="button" aria-pressed={showAll} onClick={() => setShowAll(value => !value)}
+        className="self-start min-h-11 px-4 text-sm font-semibold text-[var(--gold)]">
+        {showAll ? `Show ${filterType} only` : 'All shelf titles'}
+      </button>
+      {saveError && <p role="alert" className="px-4 text-sm text-[var(--danger)]">Could not save your pick. Try again.</p>}
+
       <div className="flex-1 overflow-y-auto px-4 pb-4 mt-2">
         {filtered.length === 0 ? (
           <p className="text-center text-sm py-10" style={{ color: 'var(--muted)' }}>
-            {q ? 'No matching titles.' : `You haven't logged any ${filterType === 'series' ? 'series' : filterType + 's'} yet.`}
+            {q.trim() ? 'No matching titles.' : showAll ? 'Your shelf is empty.' : 'No titles in this category yet.'}
           </p>
         ) : (
           <div className="grid grid-cols-3 gap-3">
@@ -198,6 +166,7 @@ export default function PickClient({ mode }: { mode: StorageMode }) {
                   </div>
                   <div className="p-2" style={{ background: 'var(--surface)' }}>
                     <p className="text-[10px] font-semibold dy-text truncate">{t.title}</p>
+                    <p className="text-[10px] capitalize text-[var(--muted)]">{t.type}</p>
                   </div>
                 </button>
               )

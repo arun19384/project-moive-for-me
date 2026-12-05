@@ -5,14 +5,14 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import AppHeader from '@/components/AppHeader'
-import { PieChart, Pie, Cell, ResponsiveContainer } from 'recharts'
 import { getStorage, type StorageMode } from '@/lib/storage'
 import GuestBanner from '@/components/GuestBanner'
 import { posterSrc } from '@/lib/img'
+import { emptyTop10, loadTop10, saveTop10, type Top10List, type Top10Type } from '@/lib/top10'
 import {
   Film, Tv, Sparkles, Clock, Calendar, Flame, Trophy, TrendingUp, Star,
   Target, Zap, BarChart3, Award, ChevronRight, Activity as ActivityIcon,
-  Pencil, Plus, X, Search, Check, Heart, Crown, Medal, Share2, Upload,
+  Pencil, Plus, X, Check, Heart, Crown, Medal, Share2, Upload,
 } from 'lucide-react'
 
 type TopItem = { id: number; title: string; type: string; coverUrl: string | null; rating: number }
@@ -26,8 +26,6 @@ type ShelfTitle = {
   coverUrl: string | null
   entry: { rating: number | null; platform: string | null } | null
 }
-
-const TOP10_KEY = 'dy:top10'
 
 type Stats = {
   totalWatched: number
@@ -54,24 +52,39 @@ const TYPE_ICON = { movie: Film, series: Tv, anime: Sparkles } as const
 
 const DAY_LABELS = ['Mon', 'Wed', 'Fri']
 
+function WrappedLink() {
+  return (
+    <Link href="/stats/wrapped" prefetch={false}
+      className="mb-5 flex min-h-16 items-center justify-between gap-3 rounded-2xl bg-[#2f174c] px-4 py-3 text-white">
+      <span>
+        <span className="block text-lg font-bold">Wrapped 2026</span>
+        <span className="block text-sm text-[#e4cfff]">See what you watched this year · Through Dec 31</span>
+      </span>
+      <ChevronRight aria-hidden="true" size={20} className="shrink-0" />
+    </Link>
+  )
+}
+
 export default function StatsClient({
-  mode, initialStats, initialTitles,
+  mode, initialStats, initialTitles, initialTab, wrappedOpen,
 }: {
   mode: StorageMode
   initialStats: Stats | null
   initialTitles: ShelfTitle[] | null
+  initialTab: Top10Type
+  wrappedOpen: boolean
 }) {
   const router = useRouter()
   const storage = useMemo(() => getStorage(mode), [mode])
   const [stats, setStats] = useState<Stats | null>(initialStats)
   const [titles, setTitles] = useState<ShelfTitle[]>(initialTitles ?? [])
   const [loading, setLoading] = useState(initialStats == null)
-  const [activeTab, setActiveTab] = useState<'movie' | 'series' | 'anime'>('movie')
-  const [lists, setLists] = useState<Record<'movie' | 'series' | 'anime', (number | null)[]>>({
-    movie: Array(10).fill(null),
-    series: Array(10).fill(null),
-    anime: Array(10).fill(null),
-  })
+  const [activeTab, setActiveTab] = useState(initialTab)
+  const [lists, setLists] = useState(emptyTop10)
+  const [listsReady, setListsReady] = useState(false)
+  const [listsError, setListsError] = useState('')
+  const [savingList, setSavingList] = useState(false)
+  const [statsError, setStatsError] = useState(false)
 
   const [editMode, setEditMode] = useState(false)
   const [sharing, setSharing] = useState(false)
@@ -85,42 +98,18 @@ export default function StatsClient({
           title: i.title,
           type: i.type,
           coverUrl: i.coverUrl,
-          entry: i.entry ? { rating: i.entry.rating } : null,
+          entry: i.entry ? { rating: i.entry.rating, platform: i.entry.platform } : null,
         })))
-        setLoading(false)
-      })
+      }).catch(() => setStatsError(true)).finally(() => setLoading(false))
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   useEffect(() => {
-    if (mode === 'signed-in') {
-      fetch('/api/top10', { cache: 'no-store' })
-        .then((r) => r.json())
-        .then((data) => {
-          if (!data.error) {
-            setLists(data)
-          }
-        })
-        .catch(() => {})
-    } else {
-      try {
-        const loadList = (key: string) => {
-          const raw = localStorage.getItem(key)
-          if (raw) {
-            const parsed = JSON.parse(raw)
-            if (Array.isArray(parsed) && parsed.length === 10) return parsed
-          }
-          return Array(10).fill(null)
-        }
-        const initialLists = {
-          movie: loadList(`${TOP10_KEY}:movie`),
-          series: loadList(`${TOP10_KEY}:series`),
-          anime: loadList(`${TOP10_KEY}:anime`),
-        }
-        setTimeout(() => setLists(initialLists), 0)
-      } catch {}
-    }
+    loadTop10(mode).then(data => {
+      setLists(data)
+      setListsReady(true)
+    }).catch(() => setListsError('Could not load Top 10. Reload this page to try again.'))
   }, [mode])
 
   if (loading || !stats) {
@@ -128,7 +117,10 @@ export default function StatsClient({
       <div>
         <AppHeader />
         {mode === 'guest' && <GuestBanner />}
-        <p className="text-sm" style={{ color: 'var(--muted)' }}>Loading stats...</p>
+        {wrappedOpen && <WrappedLink />}
+        <p role={statsError ? 'alert' : 'status'} className="text-sm" style={{ color: 'var(--muted)' }}>
+          {statsError ? 'Could not load stats. Reload this page to try again.' : 'Loading stats…'}
+        </p>
       </div>
     )
   }
@@ -138,6 +130,7 @@ export default function StatsClient({
       <div>
         <AppHeader />
         {mode === 'guest' && <GuestBanner />}
+        {wrappedOpen && <WrappedLink />}
         <div className="flex flex-col items-center justify-center py-20 gap-3">
           <Trophy size={40} color="var(--border-strong)" />
           <p className="text-lg font-semibold" style={{ color: 'var(--faintest)' }}>No stats yet</p>
@@ -148,11 +141,9 @@ export default function StatsClient({
   }
 
   const totalTypes = stats.typeCounts.movie + stats.typeCounts.series + stats.typeCounts.anime
-  const pieData = [
-    { name: 'Movies', value: stats.typeCounts.movie, color: TYPE_COLORS.movie },
-    { name: 'Series', value: stats.typeCounts.series, color: TYPE_COLORS.series },
-    { name: 'Anime', value: stats.typeCounts.anime, color: TYPE_COLORS.anime },
-  ].filter(d => d.value > 0)
+  const moviePercent = stats.typeCounts.movie / totalTypes * 100
+  const seriesEnd = (stats.typeCounts.movie + stats.typeCounts.series) / totalTypes * 100
+  const typeGradient = `conic-gradient(${TYPE_COLORS.movie} 0% ${moviePercent}%, ${TYPE_COLORS.series} ${moviePercent}% ${seriesEnd}%, ${TYPE_COLORS.anime} ${seriesEnd}% 100%)`
 
   const weeks: Activity[][] = []
   for (let i = 0; i < stats.activity.length; i += 7) {
@@ -171,18 +162,17 @@ export default function StatsClient({
   const top10 = lists[activeTab]
   const top10Filled = top10.filter(Boolean).length
 
-  function saveTop10(arr: (number | null)[]) {
-    setLists(prev => ({ ...prev, [activeTab]: arr }))
-    
-    if (mode === 'signed-in') {
-      fetch('/api/top10', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ listType: activeTab, list: arr }),
-      }).catch(() => {})
-    } else {
-      const key = `${TOP10_KEY}:${activeTab}`
-      try { localStorage.setItem(key, JSON.stringify(arr)) } catch {}
+  async function updateTop10(list: Top10List) {
+    if (!listsReady || savingList) return
+    setSavingList(true)
+    setListsError('')
+    try {
+      await saveTop10(mode, activeTab, list)
+      setLists(prev => ({ ...prev, [activeTab]: list }))
+    } catch {
+      setListsError('Could not save Top 10. Try again.')
+    } finally {
+      setSavingList(false)
     }
   }
   function setSlot(slot: number, titleId: number | null) {
@@ -193,14 +183,14 @@ export default function StatsClient({
       }
     }
     next[slot] = titleId
-    saveTop10(next)
+    void updateTop10(next)
   }
   function moveSlot(from: number, dir: -1 | 1) {
     const to = from + dir
     if (to < 0 || to >= 10) return
     const next = [...top10]
     ;[next[from], next[to]] = [next[to], next[from]]
-    saveTop10(next)
+    void updateTop10(next)
   }
 
   // Vibe — derived "watch DNA"
@@ -222,6 +212,7 @@ export default function StatsClient({
       <AppHeader />
 
       {mode === 'guest' && <GuestBanner />}
+      {wrappedOpen && <WrappedLink />}
 
       <div className="flex items-baseline justify-between mb-4">
         <div>
@@ -304,7 +295,8 @@ export default function StatsClient({
       </div>
 
       {/* Top 10 of life time — custom */}
-      <div className="mb-6 mt-3">
+      {listsError && <p role="alert" className="text-sm text-[var(--danger)]">{listsError}</p>}
+      <fieldset aria-label="All-time Top 10" disabled={!listsReady || savingList} className="mb-6 mt-3 min-w-0">
         <div className="flex items-center justify-between mb-3">
           <div>
             <div className="flex items-center gap-2">
@@ -355,6 +347,7 @@ export default function StatsClient({
               <button
                 key={tab}
                 type="button"
+                aria-pressed={isActive}
                 onClick={() => {
                   setActiveTab(tab)
                   setEditMode(false)
@@ -373,7 +366,6 @@ export default function StatsClient({
 
         {/* #1 hero */}
         <TopHeroSlot
-          slot={0}
           title={top10[0] != null ? titleMap.get(top10[0]!) ?? null : null}
           editMode={editMode}
           onPick={() => router.push(`/stats/pick?slot=0&type=${activeTab}`)}
@@ -497,7 +489,7 @@ export default function StatsClient({
             )
           })}
         </div>
-      </div>
+      </fieldset>
 
       {/* Quick stat grid — 4 */}
       <div className="grid grid-cols-2 gap-3 mb-6">
@@ -618,16 +610,8 @@ export default function StatsClient({
           <SectionHeader title="By type" icon={Film} />
           <div className="rounded-2xl p-4 mb-6 flex items-center gap-4" style={{ background: 'var(--surface)' }}>
             <div className="w-28 h-28 shrink-0 relative">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie data={pieData} dataKey="value" innerRadius={32} outerRadius={50} paddingAngle={3}>
-                    {pieData.map((d, i) => (
-                      <Cell key={i} fill={d.color} stroke="none" />
-                    ))}
-                  </Pie>
-                </PieChart>
-              </ResponsiveContainer>
-              <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+              <div aria-hidden="true" className="absolute inset-1.5 rounded-full" style={{ background: typeGradient }} />
+              <div className="absolute inset-6 rounded-full bg-[var(--surface)] flex flex-col items-center justify-center">
                 <p className="text-xl font-bold dy-text leading-none">{totalTypes}</p>
                 <p className="text-[10px]" style={{ color: 'var(--dim)' }}>total</p>
               </div>
@@ -1299,9 +1283,8 @@ function ShareCardModal({
 }
 
 function TopHeroSlot({
-  slot, title: t, editMode, onPick, onOpen, onRemove, onMoveDown,
+  title: t, editMode, onPick, onOpen, onRemove, onMoveDown,
 }: {
-  slot: number
   title: ShelfTitle | null
   editMode: boolean
   onPick: () => void
