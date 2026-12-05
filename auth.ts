@@ -1,9 +1,7 @@
 import NextAuth, { type DefaultSession } from 'next-auth'
 import Credentials from 'next-auth/providers/credentials'
-import { db } from '@/lib/db'
-import { users } from '@/lib/schema'
-import { eq } from 'drizzle-orm'
-import bcrypt from 'bcryptjs'
+import { consumeSignInLink } from '@/lib/email-sign-in.server'
+import { normalizeSignInEmail } from '@/lib/email-sign-in'
 
 declare module 'next-auth' {
   interface Session {
@@ -15,32 +13,20 @@ declare module 'next-auth' {
 export const { handlers, auth, signIn, signOut } = NextAuth({
   providers: [
     Credentials({
+      id: 'email-link',
+      name: 'Email link',
       credentials: {
         email: { label: 'Email', type: 'email' },
-        password: { label: 'Password', type: 'password' },
+        token: { label: 'Email sign-in token', type: 'text' },
       },
       async authorize(credentials) {
-        const email = String(credentials?.email ?? '').toLowerCase().trim()
-        const password = String(credentials?.password ?? '')
-        if (!email || !password) return null
-
-        const found = await db
-          .select()
-          .from(users)
-          .where(eq(users.email, email))
-          .limit(1)
-
-        const user = found[0]
-        if (!user) return null
-
-        const ok = await bcrypt.compare(password, user.passwordHash)
-        if (!ok) return null
-
-        return {
-          id: user.id,
-          email: user.email,
-          name: user.name ?? undefined,
-          image: user.image ?? undefined,
+        const email = normalizeSignInEmail(credentials?.email)
+        if (!email || typeof credentials?.token !== 'string') return null
+        try {
+          return await consumeSignInLink(email, credentials.token)
+        } catch {
+          console.error('Email sign-in verification could not reach the account store.')
+          return null
         }
       },
     }),

@@ -1,4 +1,4 @@
-import { int, text, varchar, boolean, datetime, date, mysqlTable, mysqlEnum, primaryKey } from 'drizzle-orm/mysql-core'
+import { int, text, varchar, boolean, datetime, date, index, mysqlTable, mysqlEnum, primaryKey } from 'drizzle-orm/mysql-core'
 
 // ---------- Users ----------
 
@@ -100,6 +100,18 @@ export const passwordResetTokens = mysqlTable('password_reset_tokens', {
     .references(() => users.id, { onDelete: 'cascade' }),
   expires: datetime('expires', { mode: 'string' }).notNull(),
 })
+
+export const emailSignInLinks = mysqlTable('email_sign_in_links', {
+  tokenHash: varchar('token_hash', { length: 64 }).primaryKey(),
+  email: varchar('email', { length: 254 }).notNull(),
+  expires: datetime('expires', { mode: 'string' }).notNull(),
+}, t => [index('email_sign_in_links_expires').on(t.expires)])
+
+export const emailSignInLimits = mysqlTable('email_sign_in_limits', {
+  bucket: varchar('bucket', { length: 64 }).primaryKey(),
+  requests: int('requests').notNull(),
+  expires: datetime('expires', { mode: 'string' }).notNull(),
+}, t => [index('email_sign_in_limits_expires').on(t.expires)])
 
 // ---------- Types ----------
 

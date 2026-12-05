@@ -117,10 +117,12 @@ The Collections page (my shelves, saga progress, badges) is currently a **mockup
 
 ## Deploy (Vercel)
 
-The project is already linked to a Vercel project (`.vercel/project.json` — `project-doyoung-service`).
+The Vercel project is `do-young`, with production at `project-doyoung-service.vercel.app`.
 
-1. Set env vars in the Vercel dashboard: `DATABASE_URL`, `TMDB_API_KEY`
-2. Deploy:
+1. Set `DATABASE_URL`, `TMDB_API_KEY`, `AUTH_SECRET`, `GMAIL_USER`, and `GMAIL_APP_PASSWORD` in Vercel. Use a Google App Password for the sender and store it as a Secret.
+2. Apply the additive email sign-in migration once using the production database connection: `node scripts/migrate-email-sign-in.mjs`.
+3. Verify an existing account through a delivered email link before promoting the deployment.
+4. Deploy:
    - via Vercel MCP from Claude Code, or
    - via `npx vercel --prod` from the CLI, or
    - by pushing to a connected GitHub remote (not yet set up)
