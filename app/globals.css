@@ -61,6 +61,55 @@ body {
 
 .dy-text { color: var(--text); }
 
+.dy-entrance { display: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .dy-entrance {
+    display: block;
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 60;
+    height: min(16rem, 33dvh);
+    overflow: clip;
+    pointer-events: none;
+    animation: entrance-fade 840ms ease-out both;
+  }
+
+  .dy-entrance::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 58% 90% at 50% 0%, rgb(226 178 87 / 0.34), rgb(201 113 53 / 0.11) 46%, transparent 82%);
+    animation: entrance-glow 840ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  }
+
+  .dy-entrance::after {
+    content: "";
+    position: absolute;
+    inset: env(safe-area-inset-top, 0px) max(0.75rem, calc((100% - 30rem) / 2)) auto;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--gold) 29%, #ffe3a6 50%, var(--gold) 71%, transparent);
+    box-shadow: 0 0 12px rgb(226 178 87 / 0.35);
+    animation: entrance-line 840ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  }
+
+  @keyframes entrance-fade {
+    0% { opacity: 0; }
+    24% { opacity: 0.9; }
+    100% { opacity: 0; visibility: hidden; }
+  }
+
+  @keyframes entrance-glow {
+    from { transform: translateX(-20%) scaleX(0.8); }
+    to { transform: translateX(14%) scaleX(1.2); }
+  }
+
+  @keyframes entrance-line {
+    from { transform: scaleX(0.08); }
+    to { transform: scaleX(1); }
+  }
+}
+
 ::-webkit-scrollbar { width: 4px; }
 ::-webkit-scrollbar-track { background: var(--bg); }
 ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }

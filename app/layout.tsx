@@ -30,6 +30,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body suppressHydrationWarning>
+        <div className="dy-entrance" aria-hidden="true" />
         <main className="max-w-lg mx-auto min-h-dvh pb-[calc(5rem+env(safe-area-inset-bottom))] px-4">
           {children}
         </main>
